@@ -1,0 +1,59 @@
+
+#include <ArduinoIoTCloud.h>
+#include <Arduino_ConnectionHandler.h>
+#include <Arduino_DebugUtils.h>
+#include <ArduinoMqttClient.h>
+
+const char DEVICE_LOGIN_NAME[] = "896d2a45-27e2-4760-aeed-d17d5d67b408";
+const char SSID[] = "projectiot"; // WiFi Network SSID
+const char PASS[] = "123456789a";  // WiFi Password
+const char DEVICE_KEY[] = "7zbgJobCzVMs!auy3zccYYpbw"; // Secret Device Key
+
+void onFinderChange();
+bool finder;
+
+unsigned long lastUpdateTime = 0;
+const unsigned long updateInterval = 1000; // 1 second update interval
+const int buzzerPin = D2;   // D2 pin
+
+void initProperties(){
+
+  ArduinoCloud.setBoardId(DEVICE_LOGIN_NAME);
+  ArduinoCloud.setSecretDeviceKey(DEVICE_KEY);
+  ArduinoCloud.addProperty(finder, READWRITE, ON_CHANGE, onFinderChange);
+
+}
+
+WiFiConnectionHandler ArduinoIoTPreferredConnection(SSID, PASS);
+
+void setup() {
+  Serial.begin(9600);
+    pinMode(buzzerPin, OUTPUT);	
+  digitalWrite(buzzerPin, LOW); // buzzer OFF initially
+  initProperties();
+  ArduinoCloud.begin(ArduinoIoTPreferredConnection);
+  setDebugMessageLevel(2);
+  ArduinoCloud.printDebugInfo();
+}
+
+void loop() {
+  // Update IoT Cloud
+  unsigned long currentMillis = millis();
+
+  // Only update the cloud once every 'updateInterval' milliseconds (1 second)
+  if (currentMillis - lastUpdateTime >= updateInterval) {
+    ArduinoCloud.update(); // Update IoT Cloud
+    lastUpdateTime = currentMillis;
+  }
+  
+}
+// IoT Cloud Variable Change Handlers
+void onFinderChange()  {
+    if (finder) {
+    digitalWrite(buzzerPin, HIGH);   // Turn buzzer ON
+    Serial.println("Buzzer ON from IoT Cloud");
+  } else {
+    digitalWrite(buzzerPin, LOW);    // Turn buzzer OFF
+    Serial.println("Buzzer OFF from IoT Cloud");
+  }
+}
